@@ -638,6 +638,13 @@
       "when": 1795705076204,
       "tag": "0090_student_points_never_decrease",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1795730638307,
+      "tag": "0091_student_points_never_decrease",
+      "breakpoints": true
     }
   ]
 }

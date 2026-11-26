@@ -3498,6 +3498,41 @@ export type Database = {
           },
         ]
       }
+      student_points_kept: {
+        Row: {
+          id: string
+          kept_at: string
+          points: number
+          source_id: string
+          source_table: string
+          student_id: string
+        }
+        Insert: {
+          id?: string
+          kept_at?: string
+          points: number
+          source_id: string
+          source_table: string
+          student_id: string
+        }
+        Update: {
+          id?: string
+          kept_at?: string
+          points?: number
+          source_id?: string
+          source_table?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_points_kept_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_skill_assessments: {
         Row: {
           assessed_by: string | null
@@ -3995,18 +4030,21 @@ export type Database = {
           badge_id: string
           earned_at: string
           id: string
+          points_awarded: number
           user_id: string
         }
         Insert: {
           badge_id: string
           earned_at?: string
           id?: string
+          points_awarded?: number
           user_id: string
         }
         Update: {
           badge_id?: string
           earned_at?: string
           id?: string
+          points_awarded?: number
           user_id?: string
         }
         Relationships: [
@@ -4275,6 +4313,10 @@ export type Database = {
       }
       purge_account_trash: { Args: { _batch: string }; Returns: string[] }
       purge_trash_batch: { Args: { _batch: string }; Returns: number }
+      recalculate_student_points: {
+        Args: { _student: string }
+        Returns: undefined
+      }
       record_legal_consents: { Args: { _items: Json }; Returns: number }
       release_group_certificates: {
         Args: { p_group_id: string }
@@ -4374,6 +4416,7 @@ export type Database = {
         Returns: undefined
       }
       storage_folder_user: { Args: { _name: string }; Returns: string }
+      student_points_total: { Args: { _student: string }; Returns: number }
       student_risk_signals: {
         Args: { _rules?: Json }
         Returns: {

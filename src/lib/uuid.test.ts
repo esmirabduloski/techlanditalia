@@ -12,7 +12,7 @@ describe('randomUUID', () => {
 
   it('ripiega su getRandomValues nei browser vecchi', () => {
     const real = globalThis.crypto;
-    vi.stubGlobal('crypto', { getRandomValues: (a: Uint8Array) => real.getRandomValues(a) });
+    vi.stubGlobal('crypto', { getRandomValues: (a: Uint8Array<ArrayBuffer>) => real.getRandomValues(a) });
     const a = randomUUID();
     const b = randomUUID();
     expect(a).toMatch(UUID_V4);

@@ -170,7 +170,9 @@ export default function AdminUsers() {
     childName: string;
     childUsername: string;
     courseId: string;
-  }>({ role: 'parent', fullName: '', email: '', password: '', childName: '', childUsername: '', courseId: 'none' });
+    // Saldo lezioni iniziale del figlio: obbligatorio, anche 0
+    lessonBalance: string;
+  }>({ role: 'parent', fullName: '', email: '', password: '', childName: '', childUsername: '', courseId: 'none', lessonBalance: '' });
   // Dal CRM, secondo genitore: dopo la creazione propone i figli del primo
   const [linkChildrenOf, setLinkChildrenOf] = useState<string | null>(null);
   const [creatingUser, setCreatingUser] = useState(false);
@@ -225,7 +227,7 @@ export default function AdminUsers() {
 
 
   const handleCreateUser = async () => {
-    const { role, fullName, email, password, childName, childUsername, courseId } = createForm;
+    const { role, fullName, email, password, childName, childUsername, courseId, lessonBalance } = createForm;
     if (!fullName.trim() || !email.trim() || !password) {
       toast({ variant: 'destructive', title: 'Campi mancanti', description: 'Compila nome, email e password.' });
       return;
@@ -239,9 +241,15 @@ export default function AdminUsers() {
       return;
     }
     let sanitizedChildUsername = '';
+    let initialLessons = 0;
     if (role === 'parent') {
       if (!childName.trim() || !childUsername.trim()) {
         toast({ variant: 'destructive', title: 'Dati figlio mancanti', description: 'Inserisci nome e username del figlio.' });
+        return;
+      }
+      initialLessons = Number(lessonBalance.trim());
+      if (lessonBalance.trim() === '' || !Number.isInteger(initialLessons) || initialLessons < 0 || initialLessons > 500) {
+        toast({ variant: 'destructive', title: 'Lezioni da attribuire', description: 'Indica quante lezioni ha il figlio (da 0 a 500).' });
         return;
       }
       // Auto-sanitize: lowercase + replace spaces and invalid chars with underscores
@@ -257,7 +265,7 @@ export default function AdminUsers() {
     }
     setCreatingUser(true);
     try {
-      const body: Record<string, string | undefined> = {
+      const body: Record<string, string | number | undefined> = {
         role: role === 'parent_only' ? 'parent' : role,
         email: email.trim().toLowerCase(),
         password,
@@ -267,6 +275,7 @@ export default function AdminUsers() {
         body.childName = childName.trim();
         body.childUsername = sanitizedChildUsername;
         body.courseId = courseId !== 'none' ? courseId : undefined;
+        body.lessonBalance = initialLessons;
       }
       const { data, error } = await supabase.functions.invoke('admin-create-user', { body });
       if (error || data?.error) {
@@ -293,7 +302,7 @@ export default function AdminUsers() {
           : 'Insegnante creato con successo.',
       });
       setCreateDialogOpen(false);
-      setCreateForm({ role: 'parent', fullName: '', email: '', password: '', childName: '', childUsername: '', courseId: 'none' });
+      setCreateForm({ role: 'parent', fullName: '', email: '', password: '', childName: '', childUsername: '', courseId: 'none', lessonBalance: '' });
       // fetchData mostra lo spinner a pagina intera: il dialog dei figli si apre dopo
       await fetchData();
       if (role === 'parent_only' && data?.userId) {
@@ -2160,6 +2169,21 @@ export default function AdminUsers() {
                         ))}
                       </SelectContent>
                     </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="create-lesson-balance">Lezioni da attribuire (saldo iniziale)</Label>
+                    <Input
+                      id="create-lesson-balance"
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={500}
+                      step={1}
+                      value={createForm.lessonBalance}
+                      onChange={(e) => setCreateForm(prev => ({ ...prev, lessonBalance: e.target.value }))}
+                      placeholder="Es. 10"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">Totale lezioni del pacchetto. Metti 0 se non ha ancora pagato.</p>
                   </div>
                 </div>
               </div>

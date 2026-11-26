@@ -57,7 +57,7 @@ serve(async (req) => {
     // Gli admin operano solo con la verifica in due passaggi completata (sessione aal2)
     if (decodeClaims(token).aal !== "aal2") return mfaRequiredResponse(corsHeaders);
 
-    const { role, email, password, fullName, childName, childUsername, courseId } = await req.json();
+    const { role, email, password, fullName, childName, childUsername, courseId, lessonBalance } = await req.json();
 
     if (!role || !email || !password || !fullName) {
       return new Response(JSON.stringify({ error: "Dati mancanti" }), {
@@ -78,6 +78,17 @@ serve(async (req) => {
     const withChild = role === "parent" && !!(childName?.trim() || childUsername?.trim());
     if (withChild && (!childName?.trim() || !childUsername?.trim())) {
       return new Response(JSON.stringify({ error: "Per creare anche il figlio servono nome e username" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Saldo lezioni iniziale del figlio: intero tra 0 e 500 (assente = 0)
+    const initialLessons = lessonBalance === undefined || lessonBalance === null || lessonBalance === ""
+      ? 0
+      : Number(lessonBalance);
+    if (withChild && (!Number.isInteger(initialLessons) || initialLessons < 0 || initialLessons > 500)) {
+      return new Response(JSON.stringify({ error: "Numero di lezioni non valido (da 0 a 500)" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -149,6 +160,8 @@ serve(async (req) => {
         childUsername,
         initialPassword: password,
         courseIds: courseId && courseId !== "none" ? [courseId] : [],
+        lessonBalance: initialLessons,
+        performedBy: adminUser.id,
       });
 
       if (!child.ok && child.stage === "auth") {

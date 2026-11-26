@@ -127,8 +127,19 @@ export async function addParentRole(admin: SupabaseClient, userId: string) {
  */
 export async function createChildAccount(
   admin: SupabaseClient,
-  input: { parentId: string; childName: string; childUsername: string; courseIds: string[]; initialPassword?: string },
+  input: {
+    parentId: string;
+    childName: string;
+    childUsername: string;
+    courseIds: string[];
+    initialPassword?: string;
+    /** Saldo lezioni iniziale (pacchetto acquistato), registrato anche nello storico */
+    lessonBalance?: number;
+    /** Admin che crea l'account, per lo storico del saldo */
+    performedBy?: string;
+  },
 ): Promise<ChildResult> {
+  const lessonBalance = Math.max(0, Math.floor(input.lessonBalance ?? 0));
   const childName = input.childName.trim();
   const childUsername = input.childUsername.trim();
   // Email interna mai mostrata: il suffisso evita doppioni negli import veloci
@@ -162,6 +173,7 @@ export async function createChildAccount(
       role: "student",
       username: childUsername,
       parent_id: input.parentId,
+      lesson_balance: lessonBalance,
     }, { onConflict: "id" });
 
   if (profileError) {
@@ -177,6 +189,19 @@ export async function createChildAccount(
     console.error("Error saving child password settings:", pwSettingsError);
     await admin.auth.admin.deleteUser(childId);
     return { ok: false, stage: "profile", error: "Impossibile configurare la password iniziale del figlio" };
+  }
+
+  if (lessonBalance > 0) {
+    const { error: logError } = await admin.from("lesson_balance_log").insert({
+      student_id: childId,
+      operation_type: "credit_added",
+      amount: lessonBalance,
+      balance_before: 0,
+      balance_after: lessonBalance,
+      performed_by: input.performedBy ?? null,
+      notes: "Saldo iniziale alla creazione dello studente",
+    });
+    if (logError) console.error("Error logging initial lesson balance:", logError);
   }
 
   for (const courseId of input.courseIds) {

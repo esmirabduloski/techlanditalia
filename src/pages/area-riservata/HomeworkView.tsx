@@ -235,7 +235,7 @@ export default function HomeworkView() {
         title: 'Compito inviato! 🎉',
         description: tests
           ? `Test superati: ${tests.results.filter(r => r.passed).length}/${tests.results.length} · voto proposto ${tests.score}/100, in attesa di conferma dell'insegnante`
-          : 'Il tuo lavoro è stato inviato con successo',
+          : 'Il tuo lavoro è stato inviato: i punti arrivano quando l\'insegnante lo valuta',
       });
 
       fetchHomeworkDetails();

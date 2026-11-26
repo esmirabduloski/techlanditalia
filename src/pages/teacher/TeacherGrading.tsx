@@ -276,7 +276,8 @@ export default function TeacherGrading() {
         return;
       }
 
-      const pointsEarned = calculatePoints(selectedSubmission.homework.points_reward, values.grade);
+      // Il database non toglie mai punti già dati: se il voto scende restano quelli di prima
+      const pointsEarned = data[0].points_earned ?? calculatePoints(selectedSubmission.homework.points_reward, values.grade);
       toast({
         title: '✅ Valutazione salvata',
         description: `Voto ${values.grade}% — ${pointsEarned} punti assegnati a ${selectedSubmission.student.full_name}`,

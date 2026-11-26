@@ -254,7 +254,7 @@ export default function HomeworkDetail() {
 
       toast({
         title: "Compito inviato!",
-        description: "Il tuo lavoro è stato inviato con successo",
+        description: "Il tuo lavoro è stato inviato: i punti arrivano quando l'insegnante lo valuta",
       });
 
       // Refresh data

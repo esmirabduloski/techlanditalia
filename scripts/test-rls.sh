@@ -287,3 +287,11 @@ if ! out=$(run_sql supabase_admin supabase/tests/rls/28_course_homework_tutorial
   exit 1
 fi
 echo "$out" | sed -n 's/.*NOTICE: *//p'
+
+echo "▶ Punti degli studenti"
+if ! out=$(run_sql supabase_admin supabase/tests/rls/29_student_points.sql 2>&1); then
+  echo "$out" | sed -nE 's/.*(NOTICE|WARNING|ERROR): *//p'
+  echo "✗ Test dei punti FALLITI"
+  exit 1
+fi
+echo "$out" | sed -n 's/.*NOTICE: *//p'

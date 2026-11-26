@@ -171,6 +171,14 @@ INSERT INTO public.streak_bonuses (student_id, streak_type, milestone, points_aw
 INSERT INTO public.streak_freezes (student_id, freeze_type) SELECT s, 'homework' FROM seed_students ON CONFLICT DO NOTHING;
 INSERT INTO public.lesson_balance_log (student_id, operation_type, amount, balance_before, balance_after) SELECT s, 'test', 1, 0, 1 FROM seed_students ON CONFLICT DO NOTHING;
 INSERT INTO public.user_achievements (user_id, badge_id) SELECT s, '00000000-0000-0000-0000-0000000ba001' FROM seed_students ON CONFLICT DO NOTHING;
+-- Punti tenuti di un task eliminato (0090): la tabella può non esserci ancora
+DO $$
+BEGIN
+  IF to_regclass('public.student_points_kept') IS NOT NULL THEN
+    INSERT INTO public.student_points_kept (student_id, source_table, source_id, points)
+    SELECT s, 'task_progress', gen_random_uuid(), 5 FROM seed_students;
+  END IF;
+END $$;
 -- Password degli alunni: S1 con la propria, S2 ancora con quella del genitore
 INSERT INTO public.student_password_settings (student_id, own_password) VALUES
   ('00000000-0000-0000-0000-000000000101', true),

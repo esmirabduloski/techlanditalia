@@ -48,7 +48,7 @@ type PaymentRow = {
   client_reminder_sent_at: string | null;
   overdue_reminder_count: number;
   last_overdue_reminder_at: string | null;
-  crm_leads: { full_name: string | null; email: string | null; linked_profile_id: string | null } | null;
+  crm_leads: { full_name: string | null; email: string | null; linked_profile_id: string | null; pipeline_stage?: string | null } | null;
 };
 
 /** Data di oggi (YYYY-MM-DD) nel fuso di Roma. */
@@ -223,7 +223,7 @@ serve(async (req: Request): Promise<Response> => {
     };
 
     const select =
-      "id, lead_id, amount_cents, description, due_date, reminder_date, installment_number, installment_total, remind_admin, remind_client, admin_reminder_sent_at, client_reminder_sent_at, overdue_reminder_count, last_overdue_reminder_at, crm_leads(full_name, email, linked_profile_id)";
+      "id, lead_id, amount_cents, description, due_date, reminder_date, installment_number, installment_total, remind_admin, remind_client, admin_reminder_sent_at, client_reminder_sent_at, overdue_reminder_count, last_overdue_reminder_at, crm_leads!inner(full_name, email, linked_profile_id, pipeline_stage)";
 
     /** Solleciti delle rate scadute e non pagate. */
     const runDunning = async (today: string) => {
@@ -237,6 +237,7 @@ serve(async (req: Request): Promise<Response> => {
         .from("crm_payments")
         .select(select)
         .eq("status", "scheduled")
+        .neq("crm_leads.pipeline_stage", "cancelled")
         .lte("due_date", latestDue)
         .lt("overdue_reminder_count", rules.max_reminders);
       if (error) throw error;
@@ -315,6 +316,7 @@ serve(async (req: Request): Promise<Response> => {
         .from("crm_payments")
         .select(select)
         .eq("status", "scheduled")
+        .neq("crm_leads.pipeline_stage", "cancelled")
         .lte("reminder_date", today)
         .or("and(remind_admin.eq.true,admin_reminder_sent_at.is.null),and(remind_client.eq.true,client_reminder_sent_at.is.null)");
       if (error) throw error;

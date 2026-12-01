@@ -133,7 +133,7 @@ export function useAllScheduledPayments() {
 
   const load = useCallback(async () => {
     const { data, error } = await table()
-      .select('*, crm_leads(full_name, email, phone, linked_profile_id, deleted_at)')
+      .select('*, crm_leads(full_name, email, phone, linked_profile_id, deleted_at, pipeline_stage)')
       .eq('status', 'scheduled')
       .order('due_date', { ascending: true });
     if (error) {
@@ -141,7 +141,7 @@ export function useAllScheduledPayments() {
     } else {
       setLoadError(null);
       // Le rate dei lead nel cestino non vanno sollecitate
-      setPayments(((data ?? []) as unknown as ScheduledPaymentWithLead[]).filter(p => !p.crm_leads?.deleted_at));
+      setPayments(((data ?? []) as unknown as ScheduledPaymentWithLead[]).filter(p => !p.crm_leads?.deleted_at && (p.crm_leads as { pipeline_stage?: string } | null)?.pipeline_stage !== 'cancelled'));
     }
     setLoading(false);
   }, []);

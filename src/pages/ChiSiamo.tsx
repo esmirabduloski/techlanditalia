@@ -242,7 +242,7 @@ export default function ChiSiamo() {
                 <div className="w-full h-full rounded-3xl bg-card flex items-center justify-center overflow-hidden">
                   <OptimizedImage
                     src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f"
-                    alt="Team TECHLAND - docenti esperti di programmazione per bambini"
+                    alt="Un gruppo di ragazzi che studia e programma insieme al computer attorno a un tavolo"
                     className="w-full h-full object-cover"
                     sizes="(max-width: 1024px) 100vw, 50vw"
                     aspectRatio="video"

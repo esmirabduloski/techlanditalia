@@ -28,18 +28,21 @@ test("l'alunno entra con il nome utente e arriva alla sua dashboard", async ({ p
   await expect(page.getByText("Python Base").first()).toBeVisible();
 
   expect(fake.callsTo("student-login")[0].body).toEqual({ identifier: "luca123", password: student.password });
-  // Con il nome utente non serve il controllo dei tentativi per email
+  // Il blocco per tentativi lo decide student-login: nessun pre-controllo
   expect(fake.callsTo("check-login-attempts")).toHaveLength(0);
 });
 
-test("con l'email passa anche dal controllo dei tentativi", async ({ page, fake }) => {
+test("con l'email entra senza pre-controllo per sola email", async ({ page, fake }) => {
   await page.goto("/auth");
   await page.getByLabel("Email o Nome Utente").fill(student.email);
   await page.getByLabel("Password").fill(student.password);
   await page.getByRole("button", { name: "Accedi" }).last().click();
 
   await expect(page).toHaveURL(/\/area-riservata$/);
-  expect(fake.callsTo("check-login-attempts")[0].body).toEqual({ email: student.email, action: "check" });
+  expect(fake.callsTo("student-login")[0].body).toEqual({ identifier: student.email, password: student.password });
+  // Un controllo per sola email mostrerebbe "bloccato" anche alla vittima di
+  // chi sbaglia apposta la sua password (audit M-03)
+  expect(fake.callsTo("check-login-attempts")).toHaveLength(0);
 });
 
 test("password sbagliata: messaggio d'errore e nessun accesso", async ({ page }) => {
@@ -52,16 +55,21 @@ test("password sbagliata: messaggio d'errore e nessun accesso", async ({ page })
   await expect(page).toHaveURL(/\/auth$/);
 });
 
-test("account bloccato per troppi tentativi: il login non parte", async ({ page, fake }) => {
-  fake.fn("check-login-attempts", () => ({ body: { blocked: true, retry_after_seconds: 600 } }));
+test("troppi tentativi: student-login risponde 429 e l'alunno vede il blocco", async ({ page, fake }) => {
+  const message = "Hai sbagliato la password 10 volte. Riprova tra 10 minuti oppure chiedi al tuo genitore di impostare una nuova password dalla sua area riservata.";
+  fake.fn("student-login", () => ({
+    status: 429,
+    body: { error: message, blocked: true, retry_after_seconds: 600 },
+  }));
 
   await page.goto("/auth");
-  await page.getByLabel("Email o Nome Utente").fill(student.email);
+  await page.getByLabel("Email o Nome Utente").fill(student.username!);
   await page.getByLabel("Password").fill(student.password);
   await page.getByRole("button", { name: "Accedi" }).last().click();
 
-  await expect(page.getByText("Account temporaneamente bloccato", { exact: true })).toBeVisible();
-  expect(fake.callsTo("student-login")).toHaveLength(0);
+  await expect(page.getByText("Accesso temporaneamente bloccato", { exact: true })).toBeVisible();
+  await expect(page.getByText(message, { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/auth$/);
 });
 
 test("chi apre l'area riservata senza sessione torna al login", async ({ page }) => {

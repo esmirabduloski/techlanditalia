@@ -3,10 +3,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeadersFor } from "../_shared/cors.ts";
 import { clientIp } from "../_shared/clientip.ts";
 import { parentFallbackAllowed } from "../_shared/studentpassword.ts";
-
-// Login alunno con username: tentativi errati consentiti prima del blocco temporaneo
-const STUDENT_MAX_ATTEMPTS = 10;
-const STUDENT_LOCK_MINUTES = 15;
+import {
+  decideLoginBlock,
+  LOGIN_LIMITS,
+  loadLoginCounts,
+  oldestFor,
+  retryAfterSeconds,
+  unknownUsernameKey,
+} from "../_shared/loginlimits.ts";
 
 
 serve(async (req) => {
@@ -37,6 +41,30 @@ serve(async (req) => {
     }
   };
 
+  // Blocco temporaneo dopo troppi errori (audit M-03): per account+IP, per IP
+  // e, con soglia alta, per account. Vedi _shared/loginlimits.ts.
+  const checkBlocked = async (account: string, isEmail: boolean): Promise<Response | null> => {
+    const counts = await loadLoginCounts(supabaseAdmin, { account, ip });
+    const block = decideLoginBlock(counts, { ip, isEmail });
+    if (!block.blocked) return null;
+
+    const retryAfter = retryAfterSeconds(oldestFor(block, counts));
+    const minutes = Math.max(1, Math.ceil(retryAfter / 60));
+    let error: string;
+    if (block.reason === "ip") {
+      error = `Troppi tentativi di accesso falliti da questa rete. Riprova tra ${minutes} minuti.`;
+    } else if (isEmail) {
+      error = "Troppi tentativi falliti. Riprova più tardi.";
+    } else {
+      error = `Hai sbagliato la password ${LOGIN_LIMITS.accountIpUsername} volte. Riprova tra ${minutes} minuti oppure chiedi al tuo genitore di impostare una nuova password dalla sua area riservata.`;
+    }
+    console.warn(`[student-login] tentativo bloccato (${block.reason})`);
+    return new Response(JSON.stringify({ error, blocked: true, retry_after_seconds: retryAfter }), {
+      status: 429,
+      headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": String(retryAfter) },
+    });
+  };
+
   try {
     const { identifier, password } = await req.json();
 
@@ -53,22 +81,8 @@ serve(async (req) => {
     if (isEmail) {
       emailForLog = trimmedIdentifier.toLowerCase();
 
-      // Server-side rate limiting check (cannot be spoofed by clients)
-      const { data: rl } = await supabaseAdmin.rpc("check_login_rate_limit", {
-        _email: emailForLog,
-        _max_attempts: 5,
-        _window_minutes: 15,
-      });
-      if (rl && (rl as any).blocked) {
-        return new Response(JSON.stringify({
-          error: "Troppi tentativi falliti. Riprova più tardi.",
-          blocked: true,
-          retry_after_seconds: (rl as any).retry_after_seconds,
-        }), {
-          status: 429,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+      const blocked = await checkBlocked(emailForLog, true);
+      if (blocked) return blocked;
     }
 
     console.log(`Login attempt: ${trimmedIdentifier} (${isEmail ? "email" : "username"})`);
@@ -102,6 +116,14 @@ serve(async (req) => {
       .maybeSingle();
 
     if (profileError || !profile) {
+      // Anche gli username inesistenti contano: limite per IP (password
+      // spraying) e per username, con la stessa risposta di un account vero.
+      if (!profileError) {
+        emailForLog = unknownUsernameKey(trimmedIdentifier);
+        const blocked = await checkBlocked(emailForLog, false);
+        if (blocked) return blocked;
+        await recordAttempt(false);
+      }
       return new Response(JSON.stringify({ error: "Nome utente o password non corretti" }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -119,24 +141,9 @@ serve(async (req) => {
 
     emailForLog = studentAuthUser.user.email?.toLowerCase() ?? null;
 
-    // Blocco temporaneo dopo troppi errori, contati sull'account dell'alunno
     if (emailForLog) {
-      const { data: rl } = await supabaseAdmin.rpc("check_login_rate_limit", {
-        _email: emailForLog,
-        _max_attempts: STUDENT_MAX_ATTEMPTS,
-        _window_minutes: STUDENT_LOCK_MINUTES,
-      });
-      if (rl && (rl as any).blocked) {
-        const minutes = Math.max(1, Math.ceil(((rl as any).retry_after_seconds ?? 60) / 60));
-        return new Response(JSON.stringify({
-          error: `Hai sbagliato la password ${STUDENT_MAX_ATTEMPTS} volte. Riprova tra ${minutes} minuti oppure chiedi al tuo genitore di impostare una nuova password dalla sua area riservata.`,
-          blocked: true,
-          retry_after_seconds: (rl as any).retry_after_seconds,
-        }), {
-          status: 429,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+      const blocked = await checkBlocked(emailForLog, false);
+      if (blocked) return blocked;
     }
 
     const { data: signInData, error: signInError } = await supabaseAdmin.auth.signInWithPassword({

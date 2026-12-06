@@ -1,4 +1,6 @@
- import { useEffect, useState } from 'react';
+ import { useEffect, useMemo, useState } from 'react';
+import { SandboxedPreviewFrame } from '@/components/lesson/SandboxedPreviewFrame';
+import { stripDocumentTags } from '@/lib/webPreview';
  import { useNavigate, useParams } from 'react-router-dom';
  import { useAuth } from '@/hooks/useAuth';
  import { usePreviewAccess, type PreviewScope } from '@/hooks/useLessonPreview';
@@ -366,58 +368,30 @@
    );
  }
  
- function PreviewOnlyFrame({ 
-   htmlCode, 
-   cssCode, 
-   jsCode 
- }: { 
-   htmlCode: string; 
-   cssCode: string; 
-   jsCode: string; 
- }) {
-   const [previewUrl, setPreviewUrl] = useState<string>('');
- 
-   useEffect(() => {
-     const generateHtml = () => {
-       const userHtmlContent = htmlCode
-         .replace(/<!DOCTYPE html>/gi, '')
-         .replace(/<\/?html[^>]*>/gi, '')
-         .replace(/<\/?head[^>]*>/gi, '')
-         .replace(/<\/?body[^>]*>/gi, '')
-         .replace(/<link[^>]*>/gi, '');
- 
-       return `
-         <!DOCTYPE html>
-         <html>
-         <head>
-           <meta charset="UTF-8">
-           <meta name="viewport" content="width=device-width, initial-scale=1.0">
-           <style>${cssCode}</style>
-         </head>
-         <body>
-           ${userHtmlContent}
-           <script>${jsCode}</script>
-         </body>
-         </html>
-       `;
-     };
- 
-     const combinedHtml = generateHtml();
-     const blob = new Blob([combinedHtml], { type: 'text/html' });
-     const url = URL.createObjectURL(blob);
-     setPreviewUrl(url);
- 
-     return () => URL.revokeObjectURL(url);
-   }, [htmlCode, cssCode, jsCode]);
- 
-   if (!previewUrl) return null;
- 
-   return (
-     <iframe
-       src={previewUrl}
-       title="Preview"
-       className="flex-1 w-full bg-white"
-       sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-     />
-   );
- }
+function PreviewOnlyFrame({
+  htmlCode,
+  cssCode,
+  jsCode,
+}: {
+  htmlCode: string;
+  cssCode: string;
+  jsCode: string;
+}) {
+  const previewHtml = useMemo(() => `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <style>${cssCode}</style>
+        </head>
+        <body>
+          ${stripDocumentTags(htmlCode)}
+          <script>${jsCode}</script>
+        </body>
+        </html>
+      `, [htmlCode, cssCode, jsCode]);
+
+  // Codice di partenza del compito: gira isolato, senza accesso alla sessione (M-06)
+  return <SandboxedPreviewFrame html={previewHtml} className="flex-1 w-full bg-white" />;
+}

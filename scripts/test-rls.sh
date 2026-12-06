@@ -295,3 +295,11 @@ if ! out=$(run_sql supabase_admin supabase/tests/rls/29_student_points.sql 2>&1)
   exit 1
 fi
 echo "$out" | sed -n 's/.*NOTICE: *//p'
+
+echo "▶ Audit di sicurezza (M-04, M-05, B-04, M-08)"
+if ! out=$(run_sql supabase_admin supabase/tests/rls/30_security_audit_2.sql 2>&1); then
+  echo "$out" | sed -nE 's/.*(NOTICE|WARNING|ERROR): *//p'
+  echo "✗ Test dell'audit di sicurezza FALLITI"
+  exit 1
+fi
+echo "$out" | sed -n 's/.*NOTICE: *//p'

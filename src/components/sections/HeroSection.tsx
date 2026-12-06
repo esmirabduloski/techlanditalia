@@ -31,10 +31,10 @@ export function HeroSection() {
               </h1>
 
               <p className="text-lg md:text-xl text-muted-foreground max-w-xl">
-                TECHLAND è la scuola di <strong>coding online per bambini e ragazzi</strong> dai 5 ai 18 anni:
-                corsi di <strong>Scratch</strong>, <strong>Roblox</strong>, <strong>Minecraft</strong>,
-                <strong> Python</strong>, <strong>Web Development</strong> e <strong>informatica</strong>.
-                Lezioni live in piccoli gruppi con docenti esperti.
+                TECHLAND è una <strong>scuola di coding online</strong> per bambini e ragazzi dai 5 ai 18 anni.
+                I nostri <strong>corsi di coding per bambini</strong> e <strong>corsi di programmazione per ragazzi</strong>{" "}
+                includono Scratch, Roblox, Minecraft, Python e Web Development, con lezioni live
+                in piccoli gruppi e docenti esperti.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4">

@@ -32,7 +32,7 @@ export function CoursesPreviewSection() {
       <div className="tech-container">
         <ScrollReveal className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
           <div>
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">Percorsi di studio</h2>
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">Percorsi di coding online</h2>
             <p className="text-lg text-muted-foreground max-w-xl">
               Ogni percorso è progettato per l'età e il livello del tuo bambino. Scopri quello perfetto per lui.
             </p>

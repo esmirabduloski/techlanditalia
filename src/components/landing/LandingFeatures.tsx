@@ -26,7 +26,7 @@ export function LandingFeatures({ features, courseName, courseLogo, courseTaglin
           {/* Scratch context */}
           {(courseLogo || courseTagline) && (
             <div className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 rounded-full px-5 py-2 mb-6">
-              {courseLogo && <img src={courseLogo} alt={courseName || ''} className="w-5 h-5" />}
+              {courseLogo && <img src={courseLogo} alt="" aria-hidden="true" className="w-5 h-5" />}
               <span className="text-sm font-medium text-primary">{courseTagline || `Corso di ${courseName}`}</span>
             </div>
           )}

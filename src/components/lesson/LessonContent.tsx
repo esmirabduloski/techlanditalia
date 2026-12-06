@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { GoogleSlidesEmbed } from './GoogleSlidesEmbed';
 import { GlossaryHTML } from '@/components/glossary/GlossaryHTML';
+import { numberedImageAlt } from '@/lib/imageAlt';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { LessonObjective } from './LessonObjective';
 
@@ -85,7 +86,7 @@ export function LessonContent({
   hideHeading = false,
 }: LessonContentProps) {
   const contentRef = useRef<HTMLDivElement>(null);
-  const [zoomedImage, setZoomedImage] = useState<{ src: string; alt: string } | null>(null);
+  const [zoomedImage, setZoomedImage] = useState<{ src: string; alt: string; caption?: string } | null>(null);
 
   useEffect(() => {
     const root = contentRef.current;
@@ -117,7 +118,12 @@ export function LessonContent({
     }
 
     if (target instanceof HTMLImageElement && !target.closest('a')) {
-      setZoomedImage({ src: target.src, alt: target.alt });
+      // La didascalia mostra solo l'alt scritto dall'autore, non quello di ripiego
+      setZoomedImage({
+        src: target.src,
+        alt: target.alt,
+        caption: target.hasAttribute('data-alt-fallback') ? undefined : target.alt,
+      });
     }
   };
 
@@ -144,7 +150,11 @@ export function LessonContent({
         {/* Text Content with glossary tooltips */}
         {content && (
           <div ref={contentRef} onClick={handleContentClick}>
-            <GlossaryHTML html={content} className="lesson-prose" />
+            <GlossaryHTML
+              html={content}
+              className="lesson-prose"
+              imageAltFallback={lessonTitle ? `Illustrazione della lezione: ${lessonTitle}` : 'Illustrazione della lezione'}
+            />
           </div>
         )}
 
@@ -158,7 +168,7 @@ export function LessonContent({
               frameBorder="0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
-              title="Video"
+              title={lessonTitle ? `Video della lezione: ${lessonTitle}` : 'Video della lezione'}
             />
           </div>
         )}
@@ -171,21 +181,24 @@ export function LessonContent({
         {/* Images */}
         {images.length > 0 && (
           <div className="grid gap-4">
-            {images.map((imageUrl, index) => (
+            {images.map((imageUrl, index) => {
+              const alt = numberedImageAlt(lessonTitle, index, images.length);
+              return (
               <button
                 key={index}
                 type="button"
-                onClick={() => setZoomedImage({ src: imageUrl, alt: `Immagine ${index + 1}` })}
+                onClick={() => setZoomedImage({ src: imageUrl, alt })}
                 className="block w-full cursor-zoom-in rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label={`Ingrandisci immagine ${index + 1}`}
+                aria-label={`Ingrandisci: ${alt}`}
               >
                 <img
                   src={imageUrl}
-                  alt={`Immagine ${index + 1}`}
+                  alt={alt}
                   className="w-full rounded-lg border border-border shadow-sm"
                 />
               </button>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -228,8 +241,8 @@ export function LessonContent({
                 alt={zoomedImage.alt}
                 className="max-h-[85vh] max-w-full mx-auto rounded-md object-contain"
               />
-              {zoomedImage.alt && !/^Immagine \d+$/.test(zoomedImage.alt) && (
-                <figcaption className="mt-2 text-center text-sm text-muted-foreground">{zoomedImage.alt}</figcaption>
+              {zoomedImage.caption && (
+                <figcaption className="mt-2 text-center text-sm text-muted-foreground">{zoomedImage.caption}</figcaption>
               )}
             </figure>
           )}

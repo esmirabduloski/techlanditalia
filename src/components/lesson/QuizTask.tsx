@@ -353,7 +353,7 @@ function ResumeScreen({
 }) {
   return (
     <div className="flex flex-col items-center text-center gap-5 py-6">
-      <img src={mascotte} alt="Mascotte Techland" className="w-36 sm:w-44 drop-shadow-xl" draggable={false} />
+      <img src={mascotte} alt="" aria-hidden="true" className="w-36 sm:w-44 drop-shadow-xl" draggable={false} />
       <Bubble className="max-w-lg">
         <h2 className="text-2xl sm:text-3xl font-black text-slate-900">Bentornato! 👋</h2>
         <p className="mt-2 text-slate-600">
@@ -645,7 +645,7 @@ function SolutionsScreen({ quiz, onPlay }: { quiz: QuizData; onPlay: () => void 
   return (
     <div>
       <div className="flex flex-col sm:flex-row items-center gap-4">
-        <img src={mascotte} alt="Mascotte Techland" className="w-24 drop-shadow-xl" draggable={false} />
+        <img src={mascotte} alt="" aria-hidden="true" className="w-24 drop-shadow-xl" draggable={false} />
         <div className="flex-1 text-center sm:text-left">
           <p className="text-sm font-bold uppercase tracking-wider text-white/80">Vista insegnante · Soluzioni</p>
           <h2 className="text-2xl sm:text-3xl font-black text-white drop-shadow">{quiz.titolo || 'Quiz'}</h2>

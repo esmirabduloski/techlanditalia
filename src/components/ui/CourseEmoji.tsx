@@ -4,6 +4,12 @@ interface CourseEmojiProps {
   emoji: string;
   className?: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
+  /**
+   * Di default il logo è decorativo (alt vuoto): accanto c'è sempre il nome del
+   * corso, e ripeterlo farebbe leggere "Scratch Corso di Scratch" ai lettori di schermo.
+   * Passa false quando il logo è l'unica indicazione del corso.
+   */
+  decorative?: boolean;
 }
 
 const sizeMap = {
@@ -31,7 +37,7 @@ const logoMap: Record<string, { src: string; alt: string }> = {
   '🚀': { src: robloxLogo, alt: 'Roblox Avanzato' },
 };
 
-export function CourseEmoji({ emoji, className = '', size = 'md' }: CourseEmojiProps) {
+export function CourseEmoji({ emoji, className = '', size = 'md', decorative = true }: CourseEmojiProps) {
   // Normalize emoji by removing variant selectors (️ = \uFE0F) for reliable matching
   const normalized = emoji?.replace(/\uFE0F/g, '');
   const logo = logoMap[emoji] || Object.entries(logoMap).find(([key]) => key.replace(/\uFE0F/g, '') === normalized)?.[1];
@@ -39,7 +45,8 @@ export function CourseEmoji({ emoji, className = '', size = 'md' }: CourseEmojiP
     return (
       <img
         src={logo.src}
-        alt={logo.alt}
+        alt={decorative ? '' : logo.alt}
+        aria-hidden={decorative || undefined}
         loading="lazy"
         decoding="async"
         className={`${sizeMap[size]} object-contain ${className}`}
@@ -47,5 +54,9 @@ export function CourseEmoji({ emoji, className = '', size = 'md' }: CourseEmojiP
     );
   }
 
-  return <span className={`${textSizeMap[size]} ${className}`}>{emoji}</span>;
+  return (
+    <span className={`${textSizeMap[size]} ${className}`} aria-hidden={decorative || undefined}>
+      {emoji}
+    </span>
+  );
 }

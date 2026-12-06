@@ -399,7 +399,7 @@ export default function BlogEditor() {
               />
               {featuredImage && (
                 <div className="mt-2 rounded-lg overflow-hidden border aspect-video max-w-sm">
-                  <img src={featuredImage} alt="Preview" className="w-full h-full object-cover" />
+                  <img src={featuredImage} alt="Anteprima dell'immagine in evidenza dell'articolo" className="w-full h-full object-cover" />
                 </div>
               )}
             </div>

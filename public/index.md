@@ -1,5 +1,5 @@
 ---
-title: "TECHLAND | Corsi di Programmazione e Coding per Bambini e Ragazzi Online"
+title: "Corsi di Coding per Bambini e Ragazzi 5-18 Online | TECHLAND"
 description: "Scuola di coding online per alunni 5-18 anni. Scratch, Roblox, Minecraft, Python, AI. Piccoli gruppi, prima lezione gratis."
 canonical: "https://techlanditalia.it/"
 ---

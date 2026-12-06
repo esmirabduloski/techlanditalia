@@ -36,7 +36,7 @@ I 5 più urgenti:
 | A-01 | Alta | Dati minori | `supabase/migrations/20260309233113_…sql:2` | Classifica studenti leggibile senza login | Confermato nel codice |
 | M-01 | Media | Integrità voti | `supabase/migrations/20260624204034_…sql:75` | Consegna con voto e feedback falsi tramite INSERT diretto | Confermato |
 | M-02 | Media | Admin / MFA | `supabase/functions/newsletter-send/index.ts:57` e altre 7 | Funzioni admin senza controllo 2FA | Confermato |
-| M-03 | Media | Login | `supabase/functions/student-login/index.ts:57,124` | Blocco login per email: abusabile e aggirabile | Confermato / in parte da verificare |
+| M-03 | Media | Login | `supabase/functions/student-login/index.ts:57,124` | Blocco login per email: abusabile e aggirabile | Corretto nel codice (scenari 1-2); scenario 3 da configurare su Auth |
 | M-04 | Media | Integrità dati | `supabase/migrations/20260629225042_…sql:35,74` | `consume_streak_freeze` agisce su qualsiasi studente | Confermato |
 | M-05 | Media | Dati minori | `drizzle/migrations/0052_course_certificates.sql:80`, `0065_…sql:74` | Codici attestato corti ed enumerabili | Confermato |
 | M-06 | Media | Frontend / XSS | `src/components/lesson/WebCompiler.tsx:550,943`, `HomeworkView.tsx:705`, `TeacherHomeworkView.tsx:420` | Iframe del codice studente con stessa origine del sito | Confermato |
@@ -168,6 +168,8 @@ Meglio ancora: un helper condiviso `requireAdmin(req)` in `_shared` che faccia t
 **Fix.** Aggiungere in `student-login` un limite per IP (`rateLimit` con `clientIp`, es. 20 tentativi/15 min) e uno per username inesistente. Nel progetto Supabase attivare CAPTCHA su Auth e verificare i rate limit di Auth.
 
 **Stato.** Scenari 1 e 2 confermati nel codice. Scenario 3 da verificare sulla configurazione Auth live.
+
+**Correzione (6/12/2026).** `student-login` usa `_shared/loginlimits.ts`: blocco per account+IP (5 email / 10 username in 15 min), tetto per IP su qualsiasi account, anche inesistente (50), tetto per account da qualsiasi IP (50) che non vale per un IP da cui l'account è entrato negli ultimi 7 giorni. Gli username inesistenti vengono registrati come `username:<nome>`. Tolto da `AuthPage` il pre-controllo per sola email. Resta aperto lo scenario 3: CAPTCHA e rate limit vanno impostati su Supabase Auth (Lovable Cloud), non nel codice.
 
 ---
 

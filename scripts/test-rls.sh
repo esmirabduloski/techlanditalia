@@ -303,3 +303,11 @@ if ! out=$(run_sql supabase_admin supabase/tests/rls/30_security_audit_2.sql 2>&
   exit 1
 fi
 echo "$out" | sed -n 's/.*NOTICE: *//p'
+
+echo "▶ Materiale dei corsi per gli insegnanti"
+if ! out=$(run_sql supabase_admin supabase/tests/rls/31_teacher_course_material.sql 2>&1); then
+  echo "$out" | sed -nE 's/.*(NOTICE|WARNING|ERROR): *//p'
+  echo "✗ Test del materiale per gli insegnanti FALLITI"
+  exit 1
+fi
+echo "$out" | sed -n 's/.*NOTICE: *//p'

@@ -3,7 +3,7 @@ import { SandboxedPreviewFrame } from '@/components/lesson/SandboxedPreviewFrame
 import { stripDocumentTags } from '@/lib/webPreview';
  import { useNavigate, useParams } from 'react-router-dom';
  import { useAuth } from '@/hooks/useAuth';
- import { usePreviewAccess, type PreviewScope } from '@/hooks/useLessonPreview';
+ import { usePreviewAccess, usePreviewAudience, type PreviewScope } from '@/hooks/useLessonPreview';
  import { supabase } from '@/integrations/supabase/client';
  import { Layout } from '@/components/layout/Layout';
  import { LessonContent } from '@/components/lesson/LessonContent';
@@ -11,13 +11,14 @@ import { stripDocumentTags } from '@/lib/webPreview';
  import { TurtleCompiler } from '@/components/lesson/TurtleCompiler';
  import { PgzeroCompiler } from '@/components/lesson/PgzeroCompiler';
  import { WebCompiler } from '@/components/lesson/WebCompiler';
- import { EditViewTabs } from '@/components/lesson/ViewModeSwitch';
+ import { AudienceSwitch, EditViewTabs } from '@/components/lesson/ViewModeSwitch';
  import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
  import { Button } from '@/components/ui/button';
  import { Badge } from '@/components/ui/badge';
- import { Loader2, ArrowLeft, Trophy } from 'lucide-react';
+ import { Loader2, ArrowLeft, Trophy, Send, Calendar } from 'lucide-react';
  import { resolveCompiler } from '@/lib/compilerKind';
  import { SeasonalBadge } from '@/components/homework/SeasonalBadge';
+import { parseTestCases, type TestCase } from '@/lib/testCases';
  
  interface Attachment {
    name: string;
@@ -32,6 +33,7 @@ import { stripDocumentTags } from '@/lib/webPreview';
    description: string | null;
    instructions: string | null;
    points_reward: number;
+   due_date: string | null;
    attachments: Attachment[];
    default_python_code: string | null;
    default_html_code: string | null;
@@ -40,6 +42,7 @@ import { stripDocumentTags } from '@/lib/webPreview';
    python_env: string | null;
    replit_url: string | null;
    preview_only: boolean;
+   test_cases: TestCase[];
    /** Compito stagionale (0066) */
    seasonal_theme_id: string | null;
    /** Un compito stagionale in archivio non ha lezione: id e numero sono null */
@@ -67,6 +70,7 @@ import { stripDocumentTags } from '@/lib/webPreview';
    const { user, isLoading: authLoading } = useAuth();
    const { hasAccess, isLoading: accessLoading, courseHref, deniedHref } = usePreviewAccess(scope);
    
+   const [audience, setAudience] = usePreviewAudience(scope);
    const [homework, setHomework] = useState<HomeworkDetails | null>(null);
    const [isLoading, setIsLoading] = useState(true);
  
@@ -133,6 +137,7 @@ import { stripDocumentTags } from '@/lib/webPreview';
          description: homeworkData.description,
          instructions: homeworkData.instructions,
          points_reward: homeworkData.points_reward,
+         due_date: homeworkData.due_date ?? null,
          attachments: Array.isArray(homeworkData.attachments) 
            ? (homeworkData.attachments as unknown as Attachment[]) 
            : [],
@@ -143,6 +148,7 @@ import { stripDocumentTags } from '@/lib/webPreview';
          python_env: (homeworkData as any).python_env || null,
          replit_url: (homeworkData as any).replit_url || null,
          preview_only: (homeworkData as any).preview_only || false,
+         test_cases: parseTestCases(homeworkData.test_cases),
          seasonal_theme_id: row.seasonal_theme_id ?? null,
          lesson: {
            id: lesson.id,
@@ -206,7 +212,23 @@ import { stripDocumentTags } from '@/lib/webPreview';
        <SeasonalBadge themeId={homework.seasonal_theme_id} />
      </>
    );
-   const teacherBadge = scope === 'teacher' && <Badge variant="outline" className="ml-2">Vista Insegnante</Badge>;
+   // Insegnante: interruttore Insegnante/Studente, come in lezioni e task.
+   // In vista studente la pagina ha la barra dell'alunno (scadenza, INVIA) ma non consegna niente.
+   const asStudent = scope === 'teacher' && audience === 'student';
+   const headerSwitch = scope === 'admin' ? editTabs : <AudienceSwitch value={audience} onChange={setAudience} compact />;
+   const teacherBadge = scope === 'teacher' && !asStudent && <Badge variant="outline" className="ml-2">Vista Insegnante</Badge>;
+   const dueDate = asStudent && homework.due_date && (
+     <span className="text-sm text-muted-foreground flex items-center gap-1">
+       <Calendar className="w-4 h-4" />
+       {new Date(homework.due_date).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}
+     </span>
+   );
+   const previewSubmit = asStudent && (
+     <Button disabled className="gap-2" title="Anteprima: da qui non si consegna">
+       <Send className="w-4 h-4" />
+       INVIA
+     </Button>
+   );
 
    const compiler = resolveCompiler(homework.lesson.course.slug, homework);
    const isPythonCourse = compiler === 'python' || compiler === 'turtle' || compiler === 'pgzero';
@@ -234,11 +256,12 @@ import { stripDocumentTags } from '@/lib/webPreview';
              </div>
            </div>
            <div className="flex items-center gap-2">
-             {editTabs}
+             {headerSwitch}
              <Badge variant="secondary" className="gap-1">
                <Trophy className="w-3 h-3" />
                {homework.points_reward} punti
              </Badge>
+             {dueDate}
            </div>
          </div>
  
@@ -271,11 +294,13 @@ import { stripDocumentTags } from '@/lib/webPreview';
              </div>
            </div>
            <div className="flex items-center gap-2">
-             {editTabs}
+             {headerSwitch}
              <Badge variant="secondary" className="gap-1">
                <Trophy className="w-3 h-3" />
                {homework.points_reward} punti
              </Badge>
+             {dueDate}
+             {previewSubmit}
            </div>
          </div>
  
@@ -323,7 +348,7 @@ import { stripDocumentTags } from '@/lib/webPreview';
                ) : compiler === 'pgzero' ? (
                  <PgzeroCompiler defaultCode={homework.default_python_code || undefined} replitUrl={homework.replit_url || undefined} attachments={homework.attachments} />
                ) : (
-                 <PythonCompiler defaultCode={homework.default_python_code || undefined} />
+                 <PythonCompiler defaultCode={homework.default_python_code || undefined} testCases={asStudent ? homework.test_cases : undefined} />
                )
              )}
              {isWebCourse && (
@@ -331,6 +356,7 @@ import { stripDocumentTags } from '@/lib/webPreview';
                  defaultHtmlCode={homework.default_html_code || undefined}
                  defaultCssCode={homework.default_css_code || undefined}
                  defaultJsCode={homework.default_js_code || undefined}
+                 testCases={asStudent ? homework.test_cases : undefined}
                />
              )}
            </ResizablePanel>
@@ -350,7 +376,9 @@ import { stripDocumentTags } from '@/lib/webPreview';
           </Button>
           <div className="flex items-center gap-2">
             <SeasonalBadge themeId={homework.seasonal_theme_id} />
-            {editTabs || <Badge variant="outline">Vista Insegnante</Badge>}
+            {scope === 'teacher' && <AudienceSwitch value={audience} onChange={setAudience} compact />}
+            {editTabs || (!asStudent && <Badge variant="outline">Vista Insegnante</Badge>)}
+            {dueDate}
           </div>
         </div>
           <LessonContent

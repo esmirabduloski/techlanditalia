@@ -666,6 +666,13 @@
       "when": 1796600000000,
       "tag": "0094_security_audit_fixes_2",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796700000000,
+      "tag": "0095_teacher_course_material",
+      "breakpoints": true
     }
   ]
 }

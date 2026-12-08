@@ -215,29 +215,10 @@ export default function AuthPage() {
 
     try {
       const idTrim = identifier.trim();
-      const looksLikeEmail = idTrim.includes("@");
 
-      // Rate-limit check (solo per email, gli username non hanno tracking diretto)
-      if (looksLikeEmail) {
-        try {
-          const { data: rl } = await supabase.functions.invoke("check-login-attempts", {
-            body: { email: idTrim, action: "check" },
-          });
-          if (rl?.blocked) {
-            const min = Math.ceil((rl.retry_after_seconds || 60) / 60);
-            toast({
-              variant: "destructive",
-              title: "Account temporaneamente bloccato",
-              description: `Troppi tentativi falliti. Riprova tra ~${min} minuti.`,
-            });
-            setIsLoading(false);
-            return;
-          }
-        } catch {
-          // se il check fallisce, non blocchiamo il login
-        }
-      }
-
+      // Il blocco dopo troppi tentativi lo decide student-login (per account+IP
+      // e per IP): un pre-controllo per sola email qui mostrerebbe "bloccato"
+      // anche alla vittima di chi sbaglia apposta la sua password.
       // Unified login: use the edge function which handles both email and username
       const { data: loginData, error: loginError } = await supabase.functions.invoke("student-login", {
         body: { identifier: idTrim, password },

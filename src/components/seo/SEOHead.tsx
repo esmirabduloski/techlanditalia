@@ -8,6 +8,8 @@ interface SEOHeadProps {
   /** @deprecated meta keywords are ignored by Google; kept only for backward compatibility, not emitted. */
   keywords?: string;
   ogImage?: string;
+  /** Descrizione dell'immagine di anteprima (og:image:alt). Senza, si usa quella dell'immagine predefinita o il titolo. */
+  ogImageAlt?: string;
   ogType?: "website" | "article";
   article?: {
     publishedTime?: string;
@@ -22,6 +24,8 @@ interface SEOHeadProps {
 
 const BASE_URL = "https://techlanditalia.it";
 const DEFAULT_OG_IMAGE = `${BASE_URL}/og-image.jpg`;
+const DEFAULT_OG_IMAGE_ALT =
+  "TECHLAND, corsi di coding per bambini e ragazzi dai 6 ai 18 anni: sicuro, educativo, innovativo. Con il gatto di Scratch e il logo di Python";
 
 export function SEOHead({
   title,
@@ -29,6 +33,7 @@ export function SEOHead({
   canonical,
   keywords,
   ogImage = DEFAULT_OG_IMAGE,
+  ogImageAlt,
   ogType = "website",
   article,
   noIndex = false,
@@ -47,6 +52,8 @@ export function SEOHead({
     ? description.substring(0, 157) + "..." 
     : description;
   
+  const imageAlt = ogImageAlt || (ogImage === DEFAULT_OG_IMAGE ? DEFAULT_OG_IMAGE_ALT : fullTitle);
+
   // Combine schema data
   const allSchemaData = schemaData || structuredData;
 
@@ -71,6 +78,7 @@ export function SEOHead({
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={truncatedDescription} />
       <meta property="og:image" content={ogImage} />
+      <meta property="og:image:alt" content={imageAlt} />
       <meta property="og:locale" content="it_IT" />
       <meta property="og:site_name" content="TECHLAND" />
       
@@ -80,6 +88,7 @@ export function SEOHead({
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={truncatedDescription} />
       <meta name="twitter:image" content={ogImage} />
+      <meta name="twitter:image:alt" content={imageAlt} />
       
       {/* Article specific */}
       {article && ogType === "article" && (

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { recommendCourseSlugForPost } from '@/lib/courseCatalog';
 import { BUILD_COURSES } from '@/lib/buildCourseFacts';
+import { fillMissingImageAlt } from '@/lib/imageAlt';
 import { ArrowLeft, ArrowRight, Clock, Calendar, Loader2, GraduationCap } from 'lucide-react';
 
 interface BlogPost {
@@ -38,13 +39,16 @@ const categoryColors: Record<string, string> = {
 // Simple markdown parser for basic formatting.
 // Note: `#` is intentionally degraded to h2 — the article page already renders the title as h1,
 // keeping a single h1 per page. Editors using `#` will still see a visible heading.
-function parseMarkdown(text: string): string {
+// Le immagini senza descrizione (`![](url)`) prendono il titolo dell'articolo come alt.
+function parseMarkdown(text: string, imageAltFallback: string): string {
+  const fallbackAlt = imageAltFallback.replace(/"/g, '&quot;');
   return text
     .replace(/^#### (.*$)/gim, '<h4 class="text-lg font-semibold mt-5 mb-2">$1</h4>')
     .replace(/^### (.*$)/gim, '<h3 class="text-xl font-bold mt-6 mb-3">$1</h3>')
     .replace(/^## (.*$)/gim, '<h2 class="text-2xl font-bold mt-8 mb-4">$1</h2>')
     .replace(/^# (.*$)/gim, '<h2 class="text-2xl font-bold mt-8 mb-4">$1</h2>')
-    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" class="rounded-xl my-6 max-w-sm w-full shadow-md" loading="lazy" />')
+    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_m, alt: string, src: string) =>
+      `<img src="${src}" alt="${alt.trim() ? alt.replace(/"/g, '&quot;') : fallbackAlt}" class="rounded-xl my-6 max-w-sm w-full shadow-md" loading="lazy" />`)
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.*?)\*/g, '<em>$1</em>')
     .replace(/\[([^\]]+)\]\(((\/[^)]+))\)/g, '<a href="$2" class="text-primary hover:underline font-medium">$1</a>')
@@ -185,6 +189,7 @@ export default function BlogArticle() {
         description={post.excerpt || `Scopri di più su ${post.title}. Articoli e guide sulla programmazione per bambini e ragazzi.`}
         canonical={`https://techlanditalia.it/blog/${post.slug}`}
         ogImage={post.featured_image || undefined}
+        ogImageAlt={post.featured_image ? post.title : undefined}
         ogType="article"
         article={{
           publishedTime: post.created_at,
@@ -263,10 +268,13 @@ export default function BlogArticle() {
             <div 
               className="prose prose-lg max-w-none"
               dangerouslySetInnerHTML={{ 
-                __html: DOMPurify.sanitize(`<p class="mb-4">${parseMarkdown(post.content)}</p>`, {
-                  ALLOWED_TAGS: ['h2', 'h3', 'h4', 'p', 'strong', 'em', 'a', 'li', 'br', 'img'],
-                  ALLOWED_ATTR: ['href', 'class', 'target', 'rel', 'src', 'alt', 'loading'],
-                })
+                __html: fillMissingImageAlt(
+                  DOMPurify.sanitize(`<p class="mb-4">${parseMarkdown(post.content, post.title)}</p>`, {
+                    ALLOWED_TAGS: ['h2', 'h3', 'h4', 'p', 'strong', 'em', 'a', 'li', 'br', 'img'],
+                    ALLOWED_ATTR: ['href', 'class', 'target', 'rel', 'src', 'alt', 'loading'],
+                  }),
+                  post.title,
+                )
               }}
             />
           </article>

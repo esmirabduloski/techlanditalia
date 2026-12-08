@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Upload, Trash2, Copy, FolderOpen, X, Loader2, Save, Check, Maximize2, Minimize2, ExternalLink, Plus, FileCode, FileText, Image as ImageIcon } from 'lucide-react';
@@ -10,6 +10,8 @@ import { useWebFileDrafts } from '@/hooks/useWebFileDrafts';
 import { useStudentWebAssetUrls } from '@/hooks/useStudentWebAssets';
 import { CodeEditor } from './CodeEditor';
 import { buildPreviewHtml, type WebPreviewInput } from '@/lib/webPreview';
+import { openPreviewTab } from '@/lib/sandboxedPreview';
+import { SandboxedPreviewFrame } from '@/components/lesson/SandboxedPreviewFrame';
 import { TestCasesPanel, TestSummary } from './TestCasesPanel';
 import { useTestRunner } from '@/hooks/useTestRunner';
 import type { TestRunnerRef } from './PythonCompiler';
@@ -243,10 +245,7 @@ export function WebCompiler({ defaultHtmlCode, defaultCssCode, defaultJsCode, ta
   };
 
   const openPreviewInNewTab = () => {
-    const combinedHtml = generatePreviewHtml();
-    const blob = new Blob([combinedHtml], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
-    window.open(url, '_blank');
+    openPreviewTab(generatePreviewHtml());
   };
 
   const getFileExtension = (fileName: string): string => {
@@ -504,19 +503,12 @@ export function WebCompiler({ defaultHtmlCode, defaultCssCode, defaultJsCode, ta
 
   const hasTaskAttachments = taskAttachments.length > 0;
 
-  // Generate preview URL for iframe
-  const [previewUrl, setPreviewUrl] = useState<string>('');
-
-  // Update preview URL when code changes
-  useEffect(() => {
-    const combinedHtml = generatePreviewHtml();
-    const blob = new Blob([combinedHtml], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
-    setPreviewUrl(url);
-    
-    // Cleanup old blob URL
-    return () => URL.revokeObjectURL(url);
-  }, [htmlDraft.code, cssDraft.code, jsDraft.code, additionalJsFiles, uploadedFiles, taskJsFiles, assetUrls]);
+  // Documento dell'anteprima (gira isolato in SandboxedPreviewFrame)
+  const previewHtml = useMemo(
+    () => generatePreviewHtml(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [htmlDraft.code, cssDraft.code, jsDraft.code, additionalJsFiles, uploadedFiles, taskJsFiles, assetUrls],
+  );
 
   // Fullscreen preview mode
   if (isPreviewFullscreen) {
@@ -543,12 +535,7 @@ export function WebCompiler({ defaultHtmlCode, defaultCssCode, defaultJsCode, ta
             </Button>
           </div>
         </div>
-        <iframe
-          src={previewUrl}
-          title="Preview"
-          className="flex-1 w-full bg-white"
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-        />
+        <SandboxedPreviewFrame html={previewHtml} className="flex-1 w-full bg-white" />
       </div>
     );
   }
@@ -939,12 +926,7 @@ export function WebCompiler({ defaultHtmlCode, defaultCssCode, defaultJsCode, ta
               onRun={verify}
             />
           ) : (
-            <iframe
-              src={previewUrl}
-              title="Preview"
-              className="w-full flex-1 bg-white"
-              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-            />
+            <SandboxedPreviewFrame html={previewHtml} className="w-full flex-1 bg-white" />
           )}
         </div>
       </div>

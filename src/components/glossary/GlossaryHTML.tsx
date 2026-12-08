@@ -2,6 +2,7 @@ import { useMemo, useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import DOMPurify from "dompurify";
 import { restrictEmbeds } from "@/lib/embeds";
+import { fillMissingImageAlt } from "@/lib/imageAlt";
 import {
   Popover,
   PopoverContent,
@@ -13,6 +14,8 @@ import { BookOpen, ExternalLink } from "lucide-react";
 interface Props {
   html: string;
   className?: string;
+  /** Alt da dare alle immagini del contenuto che non ne hanno uno (es. il titolo della lezione). */
+  imageAltFallback?: string | null;
 }
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -67,7 +70,7 @@ interface PopupState {
   y: number;
 }
 
-export function GlossaryHTML({ html, className }: Props) {
+export function GlossaryHTML({ html, className, imageAltFallback }: Props) {
   const { terms } = useGlossaryTerms();
   const [popup, setPopup] = useState<PopupState | null>(null);
 
@@ -81,8 +84,8 @@ export function GlossaryHTML({ html, className }: Props) {
         ADD_TAGS: ["iframe"],
       }),
     );
-    return { processed: safe, termMap: map };
-  }, [html, terms]);
+    return { processed: fillMissingImageAlt(safe, imageAltFallback ?? ""), termMap: map };
+  }, [html, terms, imageAltFallback]);
 
   const handleClick = useCallback(
     (e: React.MouseEvent) => {

@@ -94,7 +94,7 @@ BEGIN
      OR r.hours_attended <> 15.0 OR r.issued_on <> today OR r.released_by <> t1 OR r.notified_at IS NOT NULL
      OR r.hard_skills <> ARRAY['Uno', 'Due', 'Tre', 'Quattro', 'Cinque']
      OR r.soft_skills <> ARRAY['Problem solving', 'Creatività', 'Pensiero logico', 'Perseveranza']
-     OR r.code !~ ('^TL-' || extract(year FROM today) || '-[2-9A-HJ-NP-Z]{5}$') THEN
+     OR r.code !~ ('^TL-' || extract(year FROM today) || '-[2-9A-HJ-NP-Z]{10}$') THEN
     RAISE EXCEPTION 'certificates: attestato di S3 sbagliato: %', to_jsonb(r);
   END IF;
 

@@ -36,10 +36,10 @@ I 5 più urgenti:
 | A-01 | Alta | Dati minori | `supabase/migrations/20260309233113_…sql:2` | Classifica studenti leggibile senza login | Confermato nel codice |
 | M-01 | Media | Integrità voti | `supabase/migrations/20260624204034_…sql:75` | Consegna con voto e feedback falsi tramite INSERT diretto | Confermato |
 | M-02 | Media | Admin / MFA | `supabase/functions/newsletter-send/index.ts:57` e altre 7 | Funzioni admin senza controllo 2FA | Confermato |
-| M-03 | Media | Login | `supabase/functions/student-login/index.ts:57,124` | Blocco login per email: abusabile e aggirabile | Confermato / in parte da verificare |
+| M-03 | Media | Login | `supabase/functions/student-login/index.ts:57,124` | Blocco login per email: abusabile e aggirabile | Corretto nel codice (scenari 1-2); scenario 3 da configurare su Auth |
 | M-04 | Media | Integrità dati | `supabase/migrations/20260629225042_…sql:35,74` | `consume_streak_freeze` agisce su qualsiasi studente | Confermato |
 | M-05 | Media | Dati minori | `drizzle/migrations/0052_course_certificates.sql:80`, `0065_…sql:74` | Codici attestato corti ed enumerabili | Confermato |
-| M-06 | Media | Frontend / XSS | `src/components/lesson/WebCompiler.tsx:550,943`, `HomeworkView.tsx:705`, `TeacherHomeworkView.tsx:420` | Iframe del codice studente con stessa origine del sito | Confermato |
+| M-06 | Media | Frontend / XSS | `src/components/lesson/WebCompiler.tsx:550,943`, `HomeworkView.tsx:705`, `TeacherHomeworkView.tsx:420` | Iframe del codice studente con stessa origine del sito | Corretto |
 | M-07 | Media | Auth / OAuth | `src/pages/OAuthConsent.tsx:30-87`, `supabase/functions/mcp/index.ts:122` | Consenso OAuth: token utente a client terzi | Da verificare |
 | M-08 | Media | Upload | `supabase/functions/validate-file-upload/index.ts`, `supabase/migrations/20251229015707_…sql:19` | Validazione upload solo consultiva, bucket senza limiti | Confermato |
 | B-01 | Bassa | Abuso | `supabase/functions/create-jira-ticket/index.ts:92-131` | Ticket Jira creabili da qualsiasi utente, senza limiti | Confermato |
@@ -169,6 +169,8 @@ Meglio ancora: un helper condiviso `requireAdmin(req)` in `_shared` che faccia t
 
 **Stato.** Scenari 1 e 2 confermati nel codice. Scenario 3 da verificare sulla configurazione Auth live.
 
+**Correzione (6/12/2026).** `student-login` usa `_shared/loginlimits.ts`: blocco per account+IP (5 email / 10 username in 15 min), tetto per IP su qualsiasi account, anche inesistente (50), tetto per account da qualsiasi IP (50) che non vale per un IP da cui l'account è entrato negli ultimi 7 giorni. Gli username inesistenti vengono registrati come `username:<nome>`. Tolto da `AuthPage` il pre-controllo per sola email. Resta aperto lo scenario 3: CAPTCHA e rate limit vanno impostati su Supabase Auth (Lovable Cloud), non nel codice.
+
 ---
 
 ### M-04 — `consume_streak_freeze` agisce su qualsiasi studente (Media)
@@ -220,7 +222,7 @@ Le consegne degli studenti, invece, sono mostrate all'insegnante come testo (`Co
 
 **Fix.** Togliere `allow-same-origin` dai quattro iframe: lo script gira in un'origine isolata. Se il codice degli studenti deve usare `localStorage`, servire l'anteprima da un dominio separato.
 
-**Stato.** Confermato.
+**Stato.** Corretto (dic 2026). Tutte le anteprime web passano da `SandboxedPreviewFrame` (`src/lib/sandboxedPreview.ts`): iframe con `srcdoc` e sandbox senza `allow-same-origin`, quindi origine opaca. Anche "Apri in nuova scheda" del `WebCompiler`, che prima apriva il codice in una scheda con l'origine del sito senza sandbox, ora apre una pagina contenitore senza script con lo stesso iframe isolato. `localStorage`, `sessionStorage` e `document.cookie` dentro l'anteprima sono sostituiti da versioni in memoria, così gli esercizi che li usano continuano a funzionare. Nota: nella valutazione (`SubmissionWorkspace` → `WebCompiler`) le consegne HTML degli studenti vengono eseguite nella sessione dell'insegnante, quindi il rischio era più ampio di quanto scritto sopra; la correzione copre anche quel caso.
 
 ---
 

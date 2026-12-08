@@ -61,11 +61,11 @@ export function LandingHero({ title, subtitle, ctaText, spotsRemaining, whatsapp
         >
           <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full px-5 py-2">
             {courseLogo ? (
-              <img src={courseLogo} alt={courseName || ''} className="w-6 h-6" />
+              <img src={courseLogo} alt="" aria-hidden="true" className="w-6 h-6" />
             ) : courseEmoji ? (
               <span className="text-lg">{courseEmoji}</span>
             ) : (
-              <img src={scratchLogo} alt="Scratch" className="w-6 h-6" />
+              <img src={scratchLogo} alt="" aria-hidden="true" className="w-6 h-6" />
             )}
             <span className="text-sm font-bold text-white">{courseName || 'Corso di Scratch'}</span>
           </div>

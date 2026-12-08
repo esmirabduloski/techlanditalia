@@ -244,7 +244,7 @@ export function TaskAttachmentUpload({ attachments, onAttachmentsChange }: TaskA
                   <div key={file.url} className="relative group rounded-lg overflow-hidden border border-border">
                     <img 
                       src={file.url} 
-                      alt={file.name} 
+                      alt={`Anteprima dell'allegato ${file.name}`}
                       className="w-full h-20 object-cover"
                     />
                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1">

@@ -1,4 +1,4 @@
--- Materiale dei corsi per gli insegnanti (drizzle/migrations/0095_teacher_course_material.sql).
+-- Materiale dei corsi per gli insegnanti (drizzle/migrations/0096_teacher_course_material.sql).
 --   - corso abilitato dall'admin (teacher_courses) senza gruppi: l'insegnante legge
 --     lezioni, task, compiti e calendario del corso;
 --   - corso di un suo gruppo senza abilitazione: come prima, li legge;

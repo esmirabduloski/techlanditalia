@@ -13,8 +13,8 @@ const Index = () => {
   return (
     <Layout>
       <SEOHead
-        title="TECHLAND | Coding per Bambini e Ragazzi Online 5-18 anni"
-        description="Coding per bambini e ragazzi 5-18 anni: corsi online live in piccoli gruppi con Scratch, Roblox, Minecraft e Python. Prima lezione gratis!"
+        title="Corsi di Coding per Bambini e Ragazzi 5-18 Online | TECHLAND"
+        description="Scuola di coding online per bambini e ragazzi 5-18 anni: corsi di programmazione live in piccoli gruppi con Scratch, Roblox e Python. Prima lezione gratis!"
         canonical="/"
       />
       <HeroSection />

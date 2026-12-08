@@ -19,7 +19,7 @@ export function SEOKeywordsSection() {
         <div className="max-w-4xl mx-auto">
           <ScrollReveal className="text-center mb-10">
             <h2 className="text-3xl md:text-4xl font-bold mb-6">
-              Corsi di programmazione per bambini online: tutte le opzioni TECHLAND
+              Corsi di coding per bambini e corsi di programmazione per ragazzi online
             </h2>
             <p className="text-lg text-muted-foreground">
               Cerchi <strong>corsi online per bambini</strong>,
@@ -78,11 +78,11 @@ export function SEOKeywordsSection() {
           <ScrollReveal>
             <div className="tech-card p-8 bg-primary/5 border border-primary/20">
               <h3 className="text-2xl font-semibold mb-4 text-center">
-                Perché scegliere TECHLAND per i corsi di coding online dei tuoi figli
+                Perché scegliere la nostra scuola di coding online
               </h3>
               <p className="text-muted-foreground mb-4">
-                TECHLAND è una <strong>scuola di coding online italiana</strong> specializzata in
-                <strong> corsi di programmazione per bambini e ragazzi</strong> dai 5 ai 18 anni.
+                TECHLAND è una <strong>scuola di coding online</strong> italiana specializzata in
+                <strong> corsi di coding per bambini</strong> e <strong>corsi di programmazione per ragazzi</strong> dai 5 ai 18 anni.
                 Tutti i nostri <strong>corsi di coding</strong> e <strong>corsi di informatica per bambini</strong>
                 si svolgono in diretta, in piccoli gruppi di massimo 6 alunni, con docenti professionisti
                 del settore tech formati sulla didattica per i più giovani.

@@ -148,6 +148,8 @@ export default function TeacherDashboard() {
   const [profile, setProfile] = useState<{ full_name: string; email: string | null; onboarding_completed: boolean | null } | null>(null);
   const [teacherProfile, setTeacherProfile] = useState<TeacherProfile | null>(null);
   const [assignedCourses, setAssignedCourses] = useState<Course[]>([]);
+  /** Corsi abilitati dall'admin (teacher_courses); assignedCourses include anche quelli dei gruppi */
+  const [enabledCourseIds, setEnabledCourseIds] = useState<Set<string>>(new Set());
   const [groups, setGroups] = useState<StudentGroup[]>([]);
   const [phone, setPhone] = useState("");
   const [bio, setBio] = useState("");
@@ -252,30 +254,36 @@ export default function TeacherDashboard() {
         setAvailabilitySlots(parsedAvailability || []);
       }
 
-      // Fetch assigned courses
-      const { data: teacherCourses } = await supabase
-        .from('teacher_courses')
-        .select('course_id')
-        .eq('teacher_id', effectiveUserId);
+      // Corsi assegnati dall'admin e gruppi dell'insegnante
+      const [{ data: teacherCourses }, { data: groupsData }] = await Promise.all([
+        supabase
+          .from('teacher_courses')
+          .select('course_id')
+          .eq('teacher_id', effectiveUserId),
+        supabase
+          .from('student_groups')
+          .select(`
+            id, title, course_id, start_date, last_lesson_title, max_lessons, lesson_time, status, teacher_meeting_link,
+            courses!inner(title, emoji)
+          `)
+          .eq('teacher_id', effectiveUserId),
+      ]);
 
-      if (teacherCourses && teacherCourses.length > 0) {
-        const courseIds = teacherCourses.map(tc => tc.course_id);
+      // Scheda "Corsi": anche i corsi dei gruppi che segue, così ne apre lezioni e compiti
+      const courseIds = [...new Set([
+        ...(teacherCourses ?? []).map(tc => tc.course_id),
+        ...(groupsData ?? []).map(g => g.course_id),
+      ].filter(Boolean))];
+      setEnabledCourseIds(new Set((teacherCourses ?? []).map(tc => tc.course_id)));
+      if (courseIds.length > 0) {
         const { data: coursesData } = await supabase
           .from('courses')
           .select('id, slug, title, emoji, total_lessons')
-          .in('id', courseIds);
-        
+          .in('id', courseIds)
+          .order('title');
+
         setAssignedCourses(coursesData || []);
       }
-
-      // Fetch groups
-      const { data: groupsData } = await supabase
-        .from('student_groups')
-        .select(`
-          id, title, course_id, start_date, last_lesson_title, max_lessons, lesson_time, status, teacher_meeting_link,
-          courses!inner(title, emoji)
-        `)
-        .eq('teacher_id', effectiveUserId);
 
       let fetchedGroups: StudentGroup[] = [];
       if (groupsData) {
@@ -752,6 +760,8 @@ export default function TeacherDashboard() {
         ? `Nessuna lezione oggi. La prossima è ${getDateLabel(upcomingLessons[0].lesson_date).toLowerCase()}.`
         : 'Nessuna lezione in programma nei prossimi 7 giorni.';
 
+  const enabledCourses = assignedCourses.filter(c => enabledCourseIds.has(c.id));
+
   return (
     <div className="min-h-screen bg-muted/30">
       {/* Onboarding Tour */}
@@ -1160,11 +1170,11 @@ export default function TeacherDashboard() {
                     <BookOpen className="w-4 h-4 text-muted-foreground" />
                     Corsi Abilitati
                   </h4>
-                  {assignedCourses.length === 0 ? (
+                  {enabledCourses.length === 0 ? (
                     <p className="text-muted-foreground text-sm">Nessun corso assegnato</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
-                      {assignedCourses.map(course => (
+                      {enabledCourses.map(course => (
                         <Badge key={course.id} variant="secondary" className="text-sm">
                           {course.emoji} {course.title}
                         </Badge>
@@ -1405,6 +1415,7 @@ function TeacherStudentsList({ groups }: { groups: StudentGroup[] }) {
       setIsLoading(false);
     }
   };
+
 
   if (isLoading) {
     return (

@@ -42,19 +42,24 @@ export function useTeacherCourseAccess(courseSlug: string | undefined) {
          return;
        }
  
-       // Check if user is a teacher with this course assigned
-       const { data, error } = await supabase
-         .from('teacher_courses')
-         .select('id')
-         .eq('teacher_id', user.id)
-        .eq('course_id', courseData.id)
-         .maybeSingle();
- 
-       if (!error && data) {
-         setHasAccess(true);
-       } else {
-         setHasAccess(false);
-       }
+      // Insegnante: corso assegnato dall'admin oppure corso di un gruppo che segue
+      // (stessa regola di is_teacher_of_course, che protegge lezioni, task e compiti)
+      const [{ data: assigned }, { data: groups }] = await Promise.all([
+        supabase
+          .from('teacher_courses')
+          .select('id')
+          .eq('teacher_id', user.id)
+          .eq('course_id', courseData.id)
+          .maybeSingle(),
+        supabase
+          .from('student_groups')
+          .select('id')
+          .eq('teacher_id', user.id)
+          .eq('course_id', courseData.id)
+          .limit(1),
+      ]);
+
+      setHasAccess(!!assigned || (groups?.length ?? 0) > 0);
        setIsLoading(false);
      };
  

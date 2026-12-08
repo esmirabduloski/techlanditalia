@@ -4216,6 +4216,7 @@ export type Database = {
       }
       ai_access_allowed: { Args: { _student: string }; Returns: boolean }
       ai_self_consent_age: { Args: { _student: string }; Returns: boolean }
+      caller_may_query: { Args: { _uid: string }; Returns: boolean }
       check_login_rate_limit: {
         Args: {
           _email: string

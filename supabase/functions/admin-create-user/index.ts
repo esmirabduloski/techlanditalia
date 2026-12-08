@@ -110,7 +110,7 @@ serve(async (req) => {
       }
     }
 
-    console.log(`Admin ${adminUser.id} creating ${role} account: ${email}`);
+    console.log(`Admin ${adminUser.id} creating ${role} account`);
 
     const clients = {
       admin: supabaseAdmin,

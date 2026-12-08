@@ -121,7 +121,7 @@ serve(async (req: Request): Promise<Response> => {
 
     // Honeypot triggered → silent reject (200 to mislead bots)
     if (data.website && data.website.length > 0) {
-      console.warn("[submit-booking] honeypot triggered for", data.email);
+      console.warn("[submit-booking] honeypot triggered");
       await logSecurityEvent(supabase, { event_type: "honeypot_triggered", identifier: data.email, ip_address: ip, user_agent: ua, endpoint: "submit-booking", severity: "warn" });
       return new Response(JSON.stringify({ success: true, message: "Prenotazione ricevuta" }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -129,7 +129,7 @@ serve(async (req: Request): Promise<Response> => {
 
     // Time-trap: form compilato in meno di 2s = bot
     if (data.formOpenedAt && (Date.now() - data.formOpenedAt) < 2000) {
-      console.warn("[submit-booking] time-trap triggered for", data.email);
+      console.warn("[submit-booking] time-trap triggered");
       await logSecurityEvent(supabase, { event_type: "time_trap_triggered", identifier: data.email, ip_address: ip, user_agent: ua, endpoint: "submit-booking", severity: "warn" });
       return new Response(JSON.stringify({ success: true, message: "Prenotazione ricevuta" }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -139,7 +139,7 @@ serve(async (req: Request): Promise<Response> => {
     // Blocked email check
     const { data: blocked } = await supabase.rpc("is_email_blocked", { _email: data.email });
     if (blocked === true) {
-      console.warn("[submit-booking] blocked email", data.email);
+      console.warn("[submit-booking] blocked email");
       return new Response(JSON.stringify({ success: true, message: "Prenotazione ricevuta" }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -153,9 +153,10 @@ serve(async (req: Request): Promise<Response> => {
       .gte("created_at", oneHourAgo);
 
     if (existing && existing.length > 0) {
+      // Stessa risposta di un invio riuscito: non rivela se l'email ha già prenotato
       return new Response(
-        JSON.stringify({ error: "Hai già inviato una richiesta di recente. Ti contatteremo presto!" }),
-        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({ success: true, message: "Prenotazione ricevuta con successo" }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 

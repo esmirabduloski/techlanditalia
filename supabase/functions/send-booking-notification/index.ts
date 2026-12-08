@@ -25,7 +25,7 @@ serve(async (req: Request): Promise<Response> => {
     }
 
     const data: BookingData = await req.json();
-    console.log("Received booking notification request for:", data.email);
+    console.log("Received booking notification request");
 
     // Force admin recipient server-side; ignore any client-supplied address
     const ADMIN_EMAIL = Deno.env.get("ADMIN_NOTIFICATION_EMAIL") || "info@techlanditalia.it";

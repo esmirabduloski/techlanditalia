@@ -228,6 +228,21 @@ Deno.serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      // Archivia solo una pagina che questa sincronizzazione ha creato per lo stesso lead
+      const { data: known } = await supabase
+        .from("crm_notion_sync_log")
+        .select("id")
+        .eq("lead_id", payload.lead_id)
+        .eq("notion_page_id", payload.notion_page_id)
+        .eq("status", "success")
+        .limit(1)
+        .maybeSingle();
+      if (!known) {
+        return new Response(JSON.stringify({ ok: false, error: "Unknown Notion page" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
       const res = await notionFetch(
         `/pages/${payload.notion_page_id}`,
         { method: "PATCH", body: JSON.stringify({ archived: true }) },
@@ -268,7 +283,7 @@ Deno.serve(async (req) => {
     }
 
     const properties = buildProperties(lead, map);
-    const existingPageId = payload.notion_page_id || lead.notion_page_id;
+    const existingPageId = lead.notion_page_id;
 
     let res;
     if (existingPageId) {

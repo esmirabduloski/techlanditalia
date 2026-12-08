@@ -14,7 +14,8 @@ import { notifyAdmins } from "../_shared/adminpush.ts";
 
 const BodySchema = z.object({
   action: z.enum(["request", "poll"]),
-  sessionId: z.string().min(8).max(120),
+  // UUID casuale generato dal browser: fa da chiave segreta della conversazione
+  sessionId: z.string().uuid(),
   lastQuestion: z.string().max(1000).optional(),
   since: z.string().max(40).optional(),
   // Recapito lasciato dal visitatore per essere ricontattato se nessun operatore è disponibile

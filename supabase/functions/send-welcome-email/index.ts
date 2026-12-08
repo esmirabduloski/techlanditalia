@@ -74,8 +74,17 @@ const handler = async (req: Request): Promise<Response> => {
     // Il service role salta le policy: la 2FA dell'admin va verificata qui
     if (decodeClaims(token).aal !== "aal2") return mfaRequiredResponse(corsHeaders);
 
-    const { email, fullName, role, childName, childUsername, setupLink, userId }: WelcomeEmailRequest = await req.json();
+    const { fullName, role, childName, childUsername, setupLink, userId }: WelcomeEmailRequest = await req.json();
     const recipientId = typeof userId === "string" && /^[0-9a-f-]{36}$/i.test(userId) ? userId : null;
+    // Il destinatario è sempre l'email dell'account indicato, mai un indirizzo libero
+    const recipient = recipientId ? (await supabaseAdmin.auth.admin.getUserById(recipientId)).data.user : null;
+    const email = recipient?.email;
+    if (!recipientId || !email) {
+      return new Response(JSON.stringify({ error: "Account non trovato" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
 
     console.log(`Sending welcome email (${role})`);
 

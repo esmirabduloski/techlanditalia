@@ -31,15 +31,16 @@ serve(async (req: Request): Promise<Response> => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
+    // Only trusted server-to-server callers may record or read attempts: reading
+    // would reveal failed sign-ins for any email, recording could lock users out.
+    const internalSecret = Deno.env.get("INTERNAL_RECORD_SECRET");
+    const provided = req.headers.get("x-internal-secret");
+    if (!internalSecret || provided !== internalSecret) {
+      return new Response(JSON.stringify({ error: "Forbidden" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     if (action === "record") {
-      // Only trusted server-to-server callers may record attempts to avoid
-      // attackers locking out arbitrary users via the rate limiter.
-      const internalSecret = Deno.env.get("INTERNAL_RECORD_SECRET");
-      const provided = req.headers.get("x-internal-secret");
-      if (!internalSecret || provided !== internalSecret) {
-        return new Response(JSON.stringify({ error: "Forbidden" }),
-          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      }
 
       const rawIp = clientIp(req);
       const ip = rawIp === "unknown" ? null : rawIp;

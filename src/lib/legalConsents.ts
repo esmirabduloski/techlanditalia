@@ -81,7 +81,12 @@ export async function fetchConsentRecords(limit = 1000): Promise<ConsentRecord[]
   return (data ?? []) as ConsentRecord[];
 }
 
-const csvCell = (v: string | null) => `"${(v ?? '').replace(/"/g, '""')}"`;
+// Un valore che inizia con = + - @ (o tab/a capo) diventerebbe una formula nel foglio di calcolo
+const csvCell = (v: string | null) => {
+  const raw = v ?? '';
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
 
 export function consentRecordsToCsv(records: ConsentRecord[]): string {
   const header = ['Data e ora', 'Genitore', 'Email genitore', 'Per conto di', 'Documento', 'Versione', 'IP', 'Browser', 'ID genitore', 'ID figlio'];

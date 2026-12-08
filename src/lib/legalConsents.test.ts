@@ -54,4 +54,14 @@ describe('consentRecordsToCsv', () => {
     expect(row).toContain('"Anna ""Nina"" Rossi"');
     expect(row).toContain('"Marco";"Informativa privacy";"2026-10-11"');
   });
+
+  it('neutralizza un browser che inizia con una formula', () => {
+    const record: ConsentRecord = {
+      id: 'r2', accepted_by: 'p1', accepted_by_name: 'Anna', accepted_by_email: 'a@b.it',
+      subject_id: null, subject_name: null, capacity: 'self', document: 'privacy',
+      version: 'v1', accepted_at: '2026-10-11T08:30:00Z', ip: null, user_agent: '=HYPERLINK("x")',
+    } as ConsentRecord;
+    const row = consentRecordsToCsv([record]).split('\r\n')[1];
+    expect(row).toContain(`"'=HYPERLINK(""x"")"`);
+  });
 });

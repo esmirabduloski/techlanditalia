@@ -89,7 +89,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Get all confirmed subscribers
     const { data: subscribers, error: fetchError } = await supabase
       .from("newsletter_subscribers")
-      .select("email, unsubscribe_token")
+      .select("id, email, unsubscribe_token")
       .eq("confirmed", true);
 
     if (fetchError) {
@@ -140,13 +140,13 @@ const handler = async (req: Request): Promise<Response> => {
           const emailError = sent.ok ? null : sent.error;
 
           if (emailError) {
-            console.error(`Error sending to ${subscriber.email}:`, emailError);
+            console.error(`Error sending to subscriber ${subscriber.id}:`, emailError);
             errors.push(subscriber.email);
           } else {
             sentCount++;
           }
         } catch (err) {
-          console.error(`Exception sending to ${subscriber.email}:`, err);
+          console.error(`Exception sending to subscriber ${subscriber.id}:`, err);
           errors.push(subscriber.email);
         }
       });

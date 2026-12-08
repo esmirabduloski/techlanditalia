@@ -687,6 +687,20 @@
       "when": 1796800000001,
       "tag": "0097_teacher_course_material",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796800000002,
+      "tag": "0098_security_definer_caller_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1796800000003,
+      "tag": "0099_caller_may_query_anon",
+      "breakpoints": true
     }
   ]
 }

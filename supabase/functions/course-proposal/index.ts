@@ -307,6 +307,6 @@ serve(async (req: Request): Promise<Response> => {
     return json({ error: "Azione non valida" }, 400);
   } catch (err) {
     await captureServerError(err, { fn: FN });
-    return json({ error: err instanceof Error ? err.message : String(err) }, 500);
+    return json({ error: "Errore interno" }, 500);
   }
 });

@@ -85,7 +85,7 @@ serve(async (req) => {
       if (blocked) return blocked;
     }
 
-    console.log(`Login attempt: ${trimmedIdentifier} (${isEmail ? "email" : "username"})`);
+    console.log(`Login attempt (${isEmail ? "email" : "username"})`);
 
     if (isEmail) {
       const { data: signInData, error: signInError } = await supabaseAdmin.auth.signInWithPassword({

@@ -73,7 +73,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Honeypot
     if (website && website.length > 0) {
-      console.warn("[contact] honeypot triggered for", email);
+      console.warn("[contact] honeypot triggered");
       await logSecurityEvent(supabase, { event_type: "honeypot_triggered", identifier: email, ip_address: ip, user_agent: ua, endpoint: "send-contact-email", severity: "warn" });
       return new Response(JSON.stringify({ success: true, message: "Email inviate con successo" }),
         { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } });
@@ -81,7 +81,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Time-trap
     if (formOpenedAt && (Date.now() - formOpenedAt) < 2000) {
-      console.warn("[contact] time-trap triggered for", email);
+      console.warn("[contact] time-trap triggered");
       await logSecurityEvent(supabase, { event_type: "time_trap_triggered", identifier: email, ip_address: ip, user_agent: ua, endpoint: "send-contact-email", severity: "warn" });
       return new Response(JSON.stringify({ success: true, message: "Email inviate con successo" }),
         { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } });
@@ -90,7 +90,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Blocked email check
     const { data: blocked } = await supabase.rpc("is_email_blocked", { _email: email });
     if (blocked === true) {
-      console.warn("[contact] blocked email", email);
+      console.warn("[contact] blocked email");
       return new Response(JSON.stringify({ success: true, message: "Email inviate con successo" }),
         { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } });
     }
